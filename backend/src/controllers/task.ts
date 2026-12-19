@@ -97,7 +97,7 @@ type UpdateTaskBody = {
   date: Date;
   description?: string;
   isChecked?: boolean;
-}
+};
 
 export const updateTask: RequestHandler = async (req, res, next) => {
   const errors = validationResult(req);
@@ -105,18 +105,25 @@ export const updateTask: RequestHandler = async (req, res, next) => {
 
   const { id } = req.params;
 
-  if (id !== _id) { return res.status(400); }
+  if (id !== _id) {
+    return res.status(400);
+  }
 
   try {
     validationErrorParser(errors);
 
-    const updated = await TaskModel.findByIdAndUpdate(_id, { title, description, isChecked, dateCreated:date });
-    if (updated == null) { return res.status(404); }
+    const updated = await TaskModel.findByIdAndUpdate(_id, {
+      title,
+      description,
+      isChecked,
+      dateCreated: date,
+    });
+    if (updated == null) {
+      return res.status(404);
+    }
 
     return res.status(200).json(updated);
-
-  }
-  catch (error) {
+  } catch (error) {
     next(error);
   }
-}
+};

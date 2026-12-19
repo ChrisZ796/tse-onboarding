@@ -17,9 +17,7 @@ export const getAllTasks: RequestHandler = async (req, res, next) => {
     }
 
     res.status(200).json(sortedTasks);
-
-  }
-  catch (error) {
+  } catch (error) {
     next(error);
   }
 };
