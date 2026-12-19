@@ -1,4 +1,4 @@
-import { get, handleAPIError, post } from "src/api/requests";
+import { get, handleAPIError, post, put } from "src/api/requests";
 
 import type { APIResult } from "src/api/requests";
 
@@ -100,6 +100,18 @@ export async function getAllTasks(): Promise<APIResult<Task[]>> {
     const res = await get(`/api/tasks/`);
     const json = (await res.json()) as TaskJSON[];
     return { success: true, data: json.map(parseTask) };
+  }
+  catch (error) {
+    return handleAPIError(error);
+  }
+}
+
+export async function updateTask(task: UpdateTaskRequest): Promise<APIResult<Task>> {
+
+  try {
+    const res = await put(`/api/task/${task._id}`, task);
+    const json = (await res.json()) as TaskJSON;
+    return { success: true, data: parseTask(json) };
   }
   catch (error) {
     return handleAPIError(error);
