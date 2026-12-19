@@ -94,3 +94,14 @@ export async function getTask(id: string): Promise<APIResult<Task>> {
     return handleAPIError(error);
   }
 }
+
+export async function getAllTasks(): Promise<APIResult<Task[]>> {
+  try {
+    const res = await get(`/api/tasks/`);
+    const json = (await res.json()) as TaskJSON[];
+    return { success: true, data: json.map(parseTask) };
+  }
+  catch (error) {
+    return handleAPIError(error);
+  }
+}
