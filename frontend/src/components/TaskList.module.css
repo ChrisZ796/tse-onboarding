@@ -1,0 +1,19 @@
+.title {
+  font: var(--font-heading);
+}
+
+.listContainer {
+  margin-top: 3rem;
+}
+
+.itemContainer {
+  display: flexbox;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.errorModalText {
+  color: var(--color-tse-navy-blue);
+}
