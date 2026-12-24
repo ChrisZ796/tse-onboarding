@@ -1,0 +1,34 @@
+.taskTitleContainer {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.taskTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.editButton {
+  margin-top: 2.5rem;
+  margin-left: auto;
+}
+
+.taskDescription {
+  margin-bottom: 1rem;
+}
+
+.category {
+  font: var(--font-label);
+  margin-right: 2rem;
+}
+
+.detailContainer {
+  display: flex;
+  flex-direction: row;
+}
+
+.assigneeName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

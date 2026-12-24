@@ -1,5 +1,6 @@
 import { Dialog } from "@tritonse/tse-constellation";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { updateTask } from "src/api/tasks";
 import { CheckButton } from "src/components";
 import styles from "src/components/TaskItem.module.css";
@@ -23,7 +24,11 @@ export function TaskItem({ task: initialTask }: TaskItemProps) {
   const handleToggleCheck = async () => {
     setLoading(true);
     try {
-      const updated = await updateTask({ ...task, isChecked: !task.isChecked });
+      const updated = await updateTask({
+        ...task,
+        isChecked: !task.isChecked,
+        assignee: task.assignee?._id,
+      });
 
       if (updated.success) {
         setTask(updated.data);
@@ -46,7 +51,10 @@ export function TaskItem({ task: initialTask }: TaskItemProps) {
         disabled={isLoading}
       />
       <div className={textContainerStyle}>
-        <span className={styles.title}>{task.title}</span>
+        <span className={styles.title}>
+          {" "}
+          <Link to={`/task/${task._id}`}>{task.title}</Link>{" "}
+        </span>
         {task.description && <span className={styles.description}>{task.description}</span>}
       </div>
       {errorModalMessage && (
