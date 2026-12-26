@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createTask } from "src/api/tasks";
+import { createTask, updateTask } from "src/api/tasks";
 import { TaskForm } from "src/components/TaskForm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -9,36 +9,38 @@ import type { TaskFormProps } from "src/components/TaskForm";
 
 const TITLE_INPUT_ID = "task-title-input";
 const DESCRIPTION_INPUT_ID = "task-description-input";
+const ASSIGNEE_INPUT_ID = "task-assignee-input";
 const SAVE_BUTTON_ID = "task-save-button";
 
 /**
- * The `vi.mock()` function allows us to replace the exports of another module.
- * In this case, because `TaskForm` calls `createTask()` directly, we can't pass
- * in our mock function as a prop, so we use `vi.mock()` to replace `createTask`
- * from `src/api/tasks` with the mock function. Thus, if `TaskForm` is being
- * rendered by one of these tests (as opposed to a real browser) and it tries to
- * call `createTask()`, it will run the code that we provide below instead.
+- The `vi.mock()` function allows us to replace the exports of another module.
+- In this case, because `TaskForm` calls `createTask()` directly, we can't pass
+- in our mock function as a prop, so we use `vi.mock()` to replace `createTask`
+- from `src/api/tasks` with the mock function. Thus, if `TaskForm` is being
+- rendered by one of these tests (as opposed to a real browser) and it tries to
+- call `createTask()`, it will run the code that we provide below instead.
  *
- * See https://vitest.dev/guide/mocking.html#modules for more info about mocking
- * modules.
+- See https://vitest.dev/guide/mocking.html#modules for more info about mocking
+- modules.
  */
 vi.mock("src/api/tasks", () => ({
   /**
-   * Some of our tests will verify that `TaskForm` calls the correct functions
-   * when the user takes certain actions, like clicking the Save button. This mock
-   * function replaces `createTask` from `src/api/tasks` so we can (1) check
-   * whether that API function gets called and (2) prevent our test from trying to
-   * send an actual HTTP request. Because we know how `createTask` is used in the
-   * `TaskForm`, it's safe to just make this mock return `{ success: true }`--we
-   * don't need to rewrite a full implementation unless that's required.
+- Some of our tests will verify that `TaskForm` calls the correct functions
+- when the user takes certain actions, like clicking the Save button. This mock
+- function replaces `createTask` from `src/api/tasks` so we can (1) check
+- whether that API function gets called and (2) prevent our test from trying to
+- send an actual HTTP request. Because we know how `createTask` is used in the
+- `TaskForm`, it's safe to just make this mock return `{ success: true }`--we
+- don't need to rewrite a full implementation unless that's required.
    *
-   * See https://vitest.dev/guide/mocking#functions for more info about mock functions.
+- See https://vitest.dev/guide/mocking#functions for more info about mock functions.
    */
   createTask: vi.fn(async (_params: CreateTaskRequest) => Promise.resolve({ success: true })),
+  updateTask: vi.fn(async (_params: unknown) => Promise.resolve({ success: true })),
 }));
 
 /**
- * A fake Task object to use in tests
+- A fake Task object to use in tests
  */
 const mockTask: Task = {
   _id: "task123",
@@ -48,20 +50,32 @@ const mockTask: Task = {
   dateCreated: new Date(),
 };
 
+const mockAssignedTask: Task = {
+  _id: "task456",
+  title: "Another task",
+  description: "Also important",
+  isChecked: true,
+  dateCreated: new Date(),
+  assignee: {
+    _id: "user123",
+    name: "User Name",
+  },
+};
+
 /**
- * Renders the `TaskForm` component for use in tests
+- Renders the `TaskForm` component for use in tests
  */
 function mountComponent(props: TaskFormProps) {
   render(<TaskForm {...props} />);
 }
 
 /**
- * The callback below runs after each test (see
- * https://vitest.dev/api/#aftereach). Often you'll run `clearAllMocks()` or
- * `resetAllMocks()`, which reset the state of all mock functions
- * (https://vitest.dev/api/vi.html#vi-clearallmocks). In this case, we only want
- * to "clear" because "reset" also removes any mock implementations, which we
- * should leave alone for this test suite.
+- The callback below runs after each test (see
+- https://vitest.dev/api/#aftereach). Often you'll run `clearAllMocks()` or
+- `resetAllMocks()`, which reset the state of all mock functions
+- (https://vitest.dev/api/vi.html#vi-clearallmocks). In this case, we only want
+- to "clear" because "reset" also removes any mock implementations, which we
+- should leave alone for this test suite.
  */
 afterEach(() => {
   vi.clearAllMocks();
@@ -69,40 +83,40 @@ afterEach(() => {
 });
 
 /**
- * A `describe` block helps to group tests together, but is not required. You
- * can nest them--for example, we could have something like:
- * ```js
- * describe("BigComponent", () => {
- *   describe("functionality 1", () => {
- *     it("does something", () => {
- *       // ...
- *     })
- *     // ...
- *   });
- *   describe("functionality 2", () => {
- *     // ...
- *   })
- * })
- * ```
- * See https://vitest.dev/api/#describe for more information.
+- A `describe` block helps to group tests together, but is not required. You
+- can nest them--for example, we could have something like:
+- ```js
+- describe("BigComponent", () => {
+-   describe("functionality 1", () => {
+-     it("does something", () => {
+-       // ...
+-     })
+-     // ...
+-   });
+-   describe("functionality 2", () => {
+-     // ...
+-   })
+- })
+- ```
+- See https://vitest.dev/api/#describe for more information.
  */
 describe("taskForm", () => {
   /**
-   * The `it` function defines a single test. The first parameter is a string
-   * that names the test. You should follow the format below (starts with a
-   * present-tense verb) so it reads as "it renders create mode", where "it"
-   * refers to "TaskForm". The second parameter is a function that contains the
-   * code for the test.
+- The `it` function defines a single test. The first parameter is a string
+- that names the test. You should follow the format below (starts with a
+- present-tense verb) so it reads as "it renders create mode", where "it"
+- refers to "TaskForm". The second parameter is a function that contains the
+- code for the test.
    *
-   * This first test simply renders the component, then checks that the "New
-   * task" title is present. These kinds of tests are easy to write but do not
-   * verify any actual behavior/logic, so be sure to write additional tests like
-   * the third and fourth ones in this file.
+- This first test simply renders the component, then checks that the "New
+- task" title is present. These kinds of tests are easy to write but do not
+- verify any actual behavior/logic, so be sure to write additional tests like
+- the third and fourth ones in this file.
    *
-   * `it` is actually an alias for the `test` function. We use `it` so it reads
-   * like a sentence.
+- `it` is actually an alias for the `test` function. We use `it` so it reads
+- like a sentence.
    *
-   * See https://vitest.dev/api/#test for more information.
+- See https://vitest.dev/api/#test for more information.
    */
   it("renders create mode", () => {
     mountComponent({ mode: "create" });
@@ -133,10 +147,14 @@ describe("taskForm", () => {
     });
     const saveButton = screen.getByTestId(SAVE_BUTTON_ID);
     fireEvent.click(saveButton);
-    expect(createTask).toHaveBeenCalledTimes(1);
-    expect(createTask).toHaveBeenCalledWith({
+    expect(updateTask).toHaveBeenCalledTimes(1);
+    expect(updateTask).toHaveBeenCalledWith({
+      _id: mockTask._id,
+      dateCreated: mockTask.dateCreated,
+      isChecked: mockTask.isChecked,
       title: "Updated title",
       description: "Updated description",
+      assignee: "",
     });
     await waitFor(() => {
       // If the test ends before all state updates and rerenders occur, we'll
@@ -156,6 +174,155 @@ describe("taskForm", () => {
     const saveButton = screen.getByTestId(SAVE_BUTTON_ID);
     fireEvent.click(saveButton);
     expect(createTask).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(saveButton).toBeEnabled();
+    });
+  });
+
+  it("edits a second task with an assignee and calls onSubmit", async () => {
+    const updatedTask: Task = {
+      ...mockAssignedTask,
+      title: "Second updated title",
+      description: "Second updated description",
+      assignee: { _id: "user456", name: "Other User" },
+    };
+    vi.mocked(updateTask).mockResolvedValueOnce({
+      success: true,
+      data: updatedTask,
+    });
+    const onSubmit = vi.fn();
+
+    mountComponent({
+      mode: "edit",
+      task: mockAssignedTask,
+      onSubmit,
+    });
+    expect(screen.queryByTestId(ASSIGNEE_INPUT_ID)).toHaveValue("user123");
+    fireEvent.change(screen.getByTestId(TITLE_INPUT_ID), {
+      target: { value: "Second updated title" },
+    });
+    fireEvent.change(screen.getByTestId(DESCRIPTION_INPUT_ID), {
+      target: { value: "Second updated description" },
+    });
+    fireEvent.change(screen.getByTestId(ASSIGNEE_INPUT_ID), { target: { value: "user456" } });
+    const saveButton = screen.getByTestId(SAVE_BUTTON_ID);
+    fireEvent.click(saveButton);
+    expect(updateTask).toHaveBeenCalledTimes(1);
+    expect(updateTask).toHaveBeenCalledWith({
+      _id: mockAssignedTask._id,
+      dateCreated: mockAssignedTask.dateCreated,
+      isChecked: mockAssignedTask.isChecked,
+      title: "Second updated title",
+      description: "Second updated description",
+      assignee: "user456",
+    });
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledWith(updatedTask);
+      expect(saveButton).toBeEnabled();
+    });
+  });
+
+  it("submits unchanged values when there is no change in the form", async () => {
+    mountComponent({
+      mode: "edit",
+      task: mockAssignedTask,
+    });
+    const saveButton = screen.getByTestId(SAVE_BUTTON_ID);
+    fireEvent.click(saveButton);
+    expect(updateTask).toHaveBeenCalledTimes(1);
+    expect(updateTask).toHaveBeenCalledWith({
+      _id: mockAssignedTask._id,
+      dateCreated: mockAssignedTask.dateCreated,
+      isChecked: mockAssignedTask.isChecked,
+      title: mockAssignedTask.title,
+      description: mockAssignedTask.description,
+      assignee: mockAssignedTask.assignee?._id,
+    });
+    await waitFor(() => {
+      expect(saveButton).toBeEnabled();
+    });
+  });
+
+  it("allows clearing optional fields in edit mode", async () => {
+    mountComponent({
+      mode: "edit",
+      task: mockAssignedTask,
+    });
+    fireEvent.change(screen.getByTestId(DESCRIPTION_INPUT_ID), { target: { value: "" } });
+    fireEvent.change(screen.getByTestId(ASSIGNEE_INPUT_ID), { target: { value: "" } });
+    const saveButton = screen.getByTestId(SAVE_BUTTON_ID);
+    fireEvent.click(saveButton);
+    expect(updateTask).toHaveBeenCalledTimes(1);
+    expect(updateTask).toHaveBeenCalledWith({
+      _id: mockAssignedTask._id,
+      dateCreated: mockAssignedTask.dateCreated,
+      isChecked: mockAssignedTask.isChecked,
+      title: mockAssignedTask.title,
+      description: "",
+      assignee: "",
+    });
+    await waitFor(() => {
+      expect(saveButton).toBeEnabled();
+    });
+  });
+
+  it("catches empty title in edit mode", async () => {
+    mountComponent({
+      mode: "edit",
+      task: mockTask,
+    });
+    fireEvent.change(screen.getByTestId(TITLE_INPUT_ID), { target: { value: "" } });
+    const saveButton = screen.getByTestId(SAVE_BUTTON_ID);
+    fireEvent.click(saveButton);
+    expect(updateTask).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(saveButton).toBeEnabled();
+    });
+  });
+
+  it("shows error when assignee is a task ID instead of a user ID", async () => {
+    vi.mocked(updateTask).mockResolvedValueOnce({
+      success: false,
+      error: "Assignee user not found.",
+    });
+    const onSubmit = vi.fn();
+
+    mountComponent({
+      mode: "edit",
+      task: mockTask,
+      onSubmit,
+    });
+    fireEvent.change(screen.getByTestId(ASSIGNEE_INPUT_ID), { target: { value: mockTask._id } });
+    const saveButton = screen.getByTestId(SAVE_BUTTON_ID);
+    fireEvent.click(saveButton);
+    expect(updateTask).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("Assignee user not found.")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(saveButton).toBeEnabled();
+    });
+  });
+
+  it("shows error when assignee is a nonexistent ID", async () => {
+    vi.mocked(updateTask).mockResolvedValueOnce({
+      success: false,
+      error: "Assignee user not found.",
+    });
+    const onSubmit = vi.fn();
+
+    mountComponent({
+      mode: "edit",
+      task: mockTask,
+      onSubmit,
+    });
+    fireEvent.change(screen.getByTestId(ASSIGNEE_INPUT_ID), {
+      target: { value: "000000000000000000000000" },
+    });
+    const saveButton = screen.getByTestId(SAVE_BUTTON_ID);
+    fireEvent.click(saveButton);
+    expect(updateTask).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText("Assignee user not found.")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
     await waitFor(() => {
       expect(saveButton).toBeEnabled();
     });

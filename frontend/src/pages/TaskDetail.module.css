@@ -2,33 +2,59 @@
   display: flex;
   flex-direction: row;
   align-items: center;
+  column-gap: 1.5rem;
+  margin-top: 2rem;
 }
 
 .taskTitle {
+  font: var(--font-heading);
+  margin-top: 0;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .editButton {
-  margin-top: 2.5rem;
   margin-left: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .taskDescription {
-  margin-bottom: 1rem;
+  margin-top: 1.5rem;
+  overflow-wrap: break-word;
 }
 
-.category {
-  font: var(--font-label);
-  margin-right: 2rem;
+.taskDetailsContainer {
+  display: flex;
+  flex-direction: column;
+  row-gap: 1rem;
+  margin-top: 1.5rem;
 }
 
 .detailContainer {
   display: flex;
   flex-direction: row;
+  align-items: center;
+  column-gap: 1.5rem;
 }
 
-.assigneeName {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.category {
+  font: var(--font-label);
+  margin-top: 0;
+  flex-shrink: 0;
+}
+
+.userTag {
+  min-width: 0;
+}
+
+.status,
+.date {
+  margin-top: 0;
+}
+
+.errorModalText {
+  color: var(--color-tse-navy-blue);
 }

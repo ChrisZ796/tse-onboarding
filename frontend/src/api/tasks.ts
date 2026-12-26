@@ -61,7 +61,7 @@ function parseTask(task: TaskJSON): Task {
 export type CreateTaskRequest = {
   title: string;
   description?: string;
-  assignee?: User;
+  assignee?: string;
 };
 
 /**
@@ -83,6 +83,9 @@ export type UpdateTaskRequest = {
  */
 export async function createTask(task: CreateTaskRequest): Promise<APIResult<Task>> {
   try {
+    if (task.assignee === "") {
+      task = { title: task.title, description: task.description };
+    }
     const response = await post("/api/task", task);
     const json = (await response.json()) as TaskJSON;
     return { success: true, data: parseTask(json) };
