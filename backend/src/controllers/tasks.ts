@@ -4,7 +4,7 @@ import type { RequestHandler } from "express";
 
 export const getAllTasks: RequestHandler = async (req, res, next) => {
   try {
-    const sortedTasks = await TaskModel.find().sort({ dateCreated: -1 });
+    const sortedTasks = await TaskModel.find().populate("assignee").sort({ dateCreated: -1 });
 
     // Can also do:
     // const tasks = TaskModel.find();

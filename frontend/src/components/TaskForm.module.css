@@ -1,7 +1,8 @@
 .form {
-  margin-top: 3rem;
+  margin-top: 2rem;
   display: flex;
   flex-direction: column;
+  row-gap: 1rem;
   align-items: stretch;
 }
 
@@ -10,22 +11,22 @@
 }
 
 .formRow {
-  display: flex;
-  flex-direction: row;
-  justify-content: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
   column-gap: 2rem;
-  align-items: flex-end;
+  row-gap: 1rem;
+  align-items: end;
 }
 
-.textField {
-  width: 50%;
-  max-width: 16rem;
-}
-
-.textField.stretch {
-  width: 50%;
+/* Higher specificity overrides TextField.module.css (width: 20rem)
+   regardless of stylesheet load order */
+.formRow .textField {
+  width: 100%;
   max-width: none;
-  flex-grow: 1;
+}
+
+.formRow > button {
+  justify-self: start;
 }
 
 .errorModalText {
